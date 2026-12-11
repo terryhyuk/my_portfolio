@@ -1,0 +1,130 @@
+.guestbook-page {
+    --guestbook-ink: #f5f3ff;
+    --guestbook-muted: #c1bfd3;
+    --guestbook-accent: #d2baff;
+    --guestbook-line: #c8b8ff33;
+    position: relative;
+    isolation: isolate;
+    min-height: 100vh;
+    color: var(--guestbook-ink);
+    background: radial-gradient(ellipse at 80% 0, #28214d, transparent 38rem), #0a0b19;
+    color-scheme: dark;
+    font-family: Inter, "Aptos", "Segoe UI", "Apple SD Gothic Neo", system-ui, sans-serif;
+    line-height: 1.6;
+}
+
+.guestbook-page *, .guestbook-page *::before, .guestbook-page *::after { box-sizing: border-box; }
+.guestbook-page :is(h1, h2, h3, p) { margin: 0; }
+.guestbook-page :focus-visible { outline: 2px solid #dccdff; outline-offset: 4px; }
+.guestbook-page :is(button, input, textarea) { font: inherit; }
+
+.guestbook-sky {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.guestbook-sky::before, .guestbook-sky::after { content: ""; position: absolute; }
+.guestbook-sky::before {
+    top: -13rem;
+    left: 4%;
+    width: max(54rem, 90vw);
+    height: 44rem;
+    background:
+        radial-gradient(ellipse at 52% 44%, #ad76f177, #743ed052 21%, transparent 44%),
+        radial-gradient(ellipse at 70% 65%, #527cf46f, #3e58b044 21%, transparent 51%);
+    filter: blur(32px);
+    transform: rotate(-19deg);
+    animation: guestbook-aurora 24s ease-in-out infinite alternate;
+}
+
+.guestbook-sky::after {
+    inset: 0 0 auto;
+    height: 40rem;
+    opacity: .55;
+    background-image:
+        radial-gradient(1px 1px at 16% 35%, #d2ceff 80%, transparent),
+        radial-gradient(1px 1px at 71% 59%, #a5b9ff 70%, transparent),
+        radial-gradient(1px 1px at 48% 16%, #eee1ff 65%, transparent);
+    background-size: 263px 247px, 397px 307px, 483px 317px;
+    mask-image: linear-gradient(#000 18%, transparent);
+}
+
+@keyframes guestbook-aurora {
+    to { transform: translate3d(-8%, 5%, 0) rotate(-27deg) scale(1.08); }
+}
+
+.guestbook-shell { width: min(100% - 3rem, 51rem); margin-inline: auto; padding-block: clamp(2rem, 7vw, 5rem); }
+.guestbook-back { color: var(--guestbook-accent); font-size: .95rem; font-weight: 650; text-decoration: none; }
+.guestbook-back:hover { text-decoration: underline; text-underline-offset: .25em; }
+.guestbook-heading { margin-block: clamp(1.5rem, 5vw, 3rem) 2rem; }
+.guestbook-heading h1 { font-size: clamp(2.8rem, 8vw, 5.5rem); line-height: 1.05; letter-spacing: -.075em; }
+.guestbook-heading h1 span { color: var(--guestbook-accent); }
+.guestbook-heading p { margin-top: .85rem; color: var(--guestbook-muted); }
+.guestbook-panel { border: 1px solid var(--guestbook-line); border-radius: 1.2rem; background: #17182de8; padding: clamp(1rem, 3.5vw, 1.8rem); }
+.guestbook-form, .guestbook-form label { display: grid; gap: .45rem; }
+.guestbook-form { gap: 1rem; }
+.guestbook-form h2, .guestbook-entries h2 { font-size: 1.35rem; line-height: 1.25; letter-spacing: -.03em; }
+.guestbook-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+.guestbook-form :is(input, textarea) { width: 100%; min-width: 0; padding: .62rem .75rem; color: var(--guestbook-ink); background: #0d0e20; border: 1px solid #b9a9ee65; border-radius: .55rem; }
+.guestbook-form textarea { resize: vertical; }
+.guestbook-form label { font-weight: 600; }
+.guestbook-form label :is(input, textarea) { font-weight: 400; }
+.guestbook-form .guestbook-hint { margin-top: -.55rem; color: var(--guestbook-muted); font-size: .86rem; }
+.guestbook-error { color: #ffccda; }
+.guestbook-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: .5rem .85rem;
+    color: var(--guestbook-ink);
+    background: #b9a6f013;
+    border: 1px solid var(--guestbook-line);
+    border-radius: .7rem;
+    cursor: pointer;
+    transition: transform .18s, background-color .18s, border-color .18s, box-shadow .18s;
+}
+.guestbook-page .guestbook-button { font-size: .9rem; font-weight: 650; }
+.guestbook-button--primary { color: #15102a; background: #d5c4ff; box-shadow: 0 0 25px #aa83ff30; }
+.guestbook-button--danger { color: #ffccda; background: #a9385033; border-color: #ff849458; }
+.guestbook-button:disabled { cursor: wait; opacity: .65; }
+.guestbook-form > .guestbook-button { justify-self: start; }
+.guestbook-button:active { transform: scale(.97); }
+
+.guestbook-entries { display: grid; gap: .85rem; margin-top: 2.75rem; }
+.guestbook-entries h2 { margin-bottom: .3rem; }
+.guestbook-status { display: flex; align-items: center; flex-wrap: wrap; gap: .8rem; color: var(--guestbook-muted); }
+.guestbook-entry { transition: border-color .22s, box-shadow .22s; }
+.guestbook-entry-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .65rem; }
+.guestbook-entry-heading h3 { overflow-wrap: anywhere; font-size: 1.08rem; }
+.guestbook-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.guestbook-message { color: var(--guestbook-muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.guestbook-reply { margin-top: 1rem; padding: .65rem .9rem; border-left: 2px solid #b79aff88; border-radius: 0 .5rem .5rem 0; background: #a28dd019; }
+.guestbook-reply strong { color: var(--guestbook-accent); font-size: .87rem; }
+.guestbook-edit { margin-top: .8rem; }
+
+@media (hover: hover) and (pointer: fine) {
+    .guestbook-entry:hover { border-color: #c9b7ff6c; box-shadow: 0 8px 24px #08071f55; }
+    .guestbook-button:hover:not(:disabled) { border-color: #ddcaff84; }
+    .guestbook-button--primary:hover:not(:disabled) { background: #e4d8ff; box-shadow: 0 0 30px #b891ff61; }
+}
+
+@media (max-width: 36rem) {
+    .guestbook-shell { width: calc(100% - 2rem); }
+    .guestbook-fields { grid-template-columns: minmax(0, 1fr); }
+    .guestbook-sky::before { left: -20rem; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .guestbook-entry--revealed { animation: guestbook-reveal .45s ease-out both; }
+    @keyframes guestbook-reveal { from { transform: translateY(.45rem); opacity: .78; } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .guestbook-sky::before { animation: none; }
+    .guestbook-button, .guestbook-entry { transition: none; }
+    .guestbook-button:active { transform: none; }
+}
