@@ -1,81 +1,54 @@
-import React from 'react';
+import { Link } from 'react-router-dom';
 import PortfolioCard from './PortfolioCard';
 
-export default function ProjectsSection({ 
-    portfolios, 
-    loading, 
-    isAdmin, 
-    onNewPortfolio, 
-    onEditPortfolio, 
-    onDeletePortfolio 
+export default function ProjectsSection({
+    portfolios, loading, error, isAdmin, onRetry, onNewPortfolio, onEditPortfolio, onDeletePortfolio
 }) {
     return (
-        <section style={{ paddingBottom: '32px', borderBottom: '1px solid #eaeaea', marginBottom: '32px' }}>
-            {/* Section Header */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                <div>
-                    <span style={{ fontSize: '11px', fontWeight: '700', color: '#00875a', letterSpacing: '1px', textTransform: 'uppercase' }}>PORTFOLIO</span>
-                    <h2 style={{ fontSize: '22px', margin: '4px 0 0 0', fontWeight: '700', color: '#111' }}>Projects</h2>
+        <>
+            <section className="portfolio-section featured" id="featured" aria-labelledby="featured-title">
+                <div className="section-heading">
+                    <h2 id="featured-title">Featured Projects<span>.</span></h2>
+                    <a href="#projects" className="text-link">All projects <span aria-hidden="true">↗</span></a>
                 </div>
-                {isAdmin && (
-                    <button 
-                        onClick={onNewPortfolio}
-                        style={{ 
-                            padding: '8px 14px', 
-                            background: '#000', 
-                            color: '#fff', 
-                            border: 'none', 
-                            cursor: 'pointer', 
-                            fontWeight: '600', 
-                            fontSize: '12px',
-                            borderRadius: '8px'
-                        }}
-                    >
-                        + New Portfolio
-                    </button>
+                {loading && <p role="status" className="section-status">Loading projects…</p>}
+                {error && (
+                    <div className="section-status" role="status">
+                        <p>Projects couldn’t be loaded.</p>
+                        <button className="button button--quiet" onClick={onRetry}>Try again</button>
+                    </div>
                 )}
-            </div>
-
-            {/* Content Body */}
-            {loading ? (
-                <p style={{ fontSize: '14px', color: '#888', padding: '20px 0' }}>Loading data...</p>
-            ) : portfolios.length === 0 ? (
-                <p style={{ fontSize: '14px', color: '#888', padding: '20px 0' }}>No portfolios registered.</p>
-            ) : (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '20px' }}>
-                    {portfolios.map((item) => (
-                        <div key={item.number} style={{ 
-                            border: '1px solid #eaeaea', 
-                            borderRadius: '12px', 
-                            padding: '20px', 
-                            background: '#fff', 
-                            display: 'flex', 
-                            flexDirection: 'column', 
-                            justifyContent: 'space-between'
-                        }}>
-                            <div>
-                                <PortfolioCard number={item.number} title={item.title} imageUrl={item.image_url} skill={item.skill} />
-                            </div>
-                            {isAdmin && (
-                                <div style={{ display: 'flex', gap: '8px', marginTop: '16px', paddingTop: '12px', borderTop: '1px solid #f2f2f2' }}>
-                                    <button 
-                                        onClick={() => onEditPortfolio(item)} 
-                                        style={{ flex: 1, padding: '8px 0', cursor: 'pointer', background: '#f8f9fa', border: '1px solid #e0e0e0', borderRadius: '6px', fontSize: '12px', fontWeight: '600', color: '#333' }}
-                                    >
-                                        Edit
-                                    </button>
-                                    <button 
-                                        onClick={() => onDeletePortfolio(item.number)} 
-                                        style={{ flex: 1, padding: '8px 0', background: '#fff1f0', color: '#ff4d4f', border: '1px solid #ffa39e', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: '600' }}
-                                    >
-                                        Delete
-                                    </button>
-                                </div>
-                            )}
-                        </div>
-                    ))}
+                {!loading && !error && portfolios.length === 0 && <p className="section-status">No projects published yet.</p>}
+                <div className="project-grid">
+                    {portfolios.slice(0, 3).map(project => <PortfolioCard key={project.number} project={project} />)}
                 </div>
-            )}
-        </section>
+            </section>
+            <section className="portfolio-section" id="projects" aria-labelledby="projects-title">
+                <div className="section-heading">
+                    <h2 id="projects-title">All Projects<span>.</span></h2>
+                    {isAdmin && <button className="button button--quiet" onClick={onNewPortfolio}>+ New project</button>}
+                </div>
+                {!loading && !error && portfolios.length === 0 && <p className="section-status">No projects published yet.</p>}
+                {portfolios.length > 0 && (
+                    <ul className="project-list">
+                        {portfolios.map(project => (
+                            <li key={project.number}>
+                                <Link to={`/portfolio/${project.number}`}>
+                                    <strong>{project.title}</strong>
+                                    <span className="project-list__skills">{project.skill}</span>
+                                    <span aria-hidden="true">↗</span>
+                                </Link>
+                                {isAdmin && (
+                                    <div className="actions project-list__admin">
+                                        <button className="button button--quiet" onClick={() => onEditPortfolio(project)} aria-label={`Edit ${project.title}`}>Edit</button>
+                                        <button className="button button--danger" onClick={() => onDeletePortfolio(project.number)} aria-label={`Delete ${project.title}`}>Delete</button>
+                                    </div>
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </section>
+        </>
     );
 }

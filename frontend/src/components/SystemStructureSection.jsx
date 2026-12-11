@@ -1,165 +1,58 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+
+const fields = [
+    ['whyBuilt', 'Why I built this website'],
+    ['whyReact', 'Why React?'],
+    ['whyBackend', 'Backend and database'],
+    ['databaseStorage', 'Database and storage'],
+    ['adminAccess', 'Admin access'],
+];
 
 export default function SystemStructureSection({
-    aboutWeb,
-    isEditingAboutWeb,
-    setIsEditingAboutWeb,
-    isAdmin,
-    erdFile,
-    setErdFile,
-    archFile,
-    setArchFile,
-    editAboutData,
-    setEditAboutData,
-    uploading,
-    onSave
+    aboutWeb, isEditingAboutWeb, setIsEditingAboutWeb, isAdmin,
+    setErdFile, setArchFile, editAboutData, setEditAboutData, uploading, onSave
 }) {
-    const navigate = useNavigate();
-
-    const handleChange = (field, value) => {
-        setEditAboutData(prev => ({ ...prev, [field]: value }));
-    };
-
-    let parsedContent = {};
-    try {
-        parsedContent = aboutWeb.about_this_web ? JSON.parse(aboutWeb.about_this_web) : {};
-    } catch (e) {
-        parsedContent = { whyBuilt: aboutWeb.about_this_web || "" };
+    function updateField(key, value) {
+        setEditAboutData(previous => ({ ...previous, [key]: value }));
     }
 
-    // Split skill string into an array for preview
-    const skillList = aboutWeb.skill ? aboutWeb.skill.split(',').map(s => s.trim()).filter(Boolean) : [];
-
     return (
-        <section style={{ paddingBottom: '32px', borderBottom: '1px solid #eaeaea', marginBottom: '32px' }}>
-            {/* Section Header */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                <div>
-                    <span style={{ fontSize: '11px', fontWeight: '700', color: '#00875a', letterSpacing: '1px', textTransform: 'uppercase' }}>ARCHITECTURE</span>
-                    <h2 style={{ fontSize: '22px', margin: '4px 0 0 0', fontWeight: '700', color: '#111' }}>About this web</h2>
-                </div>
-                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                    {isAdmin && !isEditingAboutWeb && (
-                        <button 
-                            onClick={() => setIsEditingAboutWeb(true)} 
-                            style={{ padding: '8px 14px', background: '#000', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '12px', fontWeight: '600' }}
-                        >
-                            Edit Section
-                        </button>
-                    )}
-                </div>
+        <section className="portfolio-section" id="website" aria-labelledby="website-title">
+            <div className="section-heading">
+                <h2 id="website-title">About This Website<span>.</span></h2>
+                {isAdmin && !isEditingAboutWeb && <button className="button button--quiet" onClick={() => setIsEditingAboutWeb(true)}>Edit website</button>}
             </div>
-
             {isEditingAboutWeb ? (
-                /* Edit Mode Form */
-                <div style={{ background: '#fafbfc', border: '1px solid #00875a', borderRadius: '12px', padding: '24px' }}>
-                    <h3 style={{ fontSize: '15px', marginBottom: '16px', color: '#00875a', fontWeight: '700' }}>✏️ Edit System & Story Details</h3>
-                    
-                    <div style={{ marginBottom: '16px' }}>
-                        <label style={{ fontSize: '12px', fontWeight: '600', display: 'block', marginBottom: '6px', color: '#444' }}>ERD Image File</label>
-                        <input type="file" accept="image/*" onChange={(e) => setErdFile(e.target.files[0])} style={{ width: '100%', fontSize: '13px' }} />
-                        {erdFile && <span style={{ fontSize: '12px', color: '#00875a', marginTop: '4px', display: 'block' }}>Selected: {erdFile.name}</span>}
-                    </div>
-
-                    <div style={{ marginBottom: '16px' }}>
-                        <label style={{ fontSize: '12px', fontWeight: '600', display: 'block', marginBottom: '6px', color: '#444' }}>Architecture Image File</label>
-                        <input type="file" accept="image/*" onChange={(e) => setArchFile(e.target.files[0])} style={{ width: '100%', fontSize: '13px' }} />
-                        {archFile && <span style={{ fontSize: '12px', color: '#00875a', marginTop: '4px', display: 'block' }}>Selected: {archFile.name}</span>}
-                    </div>
-
-                    {/* Skill Tags Input */}
-                    <div style={{ marginBottom: '20px' }}>
-                        <label style={{ fontSize: '12px', fontWeight: '600', display: 'block', marginBottom: '6px', color: '#444' }}>Skills (Comma-separated)</label>
-                        <input 
-                            type="text"
-                            value={editAboutData.skill || ''}
-                            onChange={(e) => handleChange('skill', e.target.value)}
-                            placeholder="e.g. React, FastAPI, PostgreSQL"
-                            style={{ width: '100%', padding: '10px', fontSize: '13px', borderRadius: '6px', border: '1px solid #ddd', boxSizing: 'border-box' }}
-                        />
-                    </div>
-
-                    {[
-                        { key: 'whyBuilt', label: 'Why I Built This Website' },
-                        { key: 'whyReact', label: 'Why React?' },
-                        { key: 'whyBackend', label: 'Why Backend and Database?' },
-                        { key: 'databaseStorage', label: 'Database and Storage' },
-                        { key: 'adminAccess', label: 'Admin Access' }
-                    ].map((field) => (
-                        <div key={field.key} style={{ marginBottom: '16px' }}>
-                            <label style={{ fontSize: '12px', fontWeight: '600', display: 'block', marginBottom: '6px', color: '#444' }}>{field.label}</label>
-                            <textarea 
-                                value={editAboutData[field.key] || ''} 
-                                onChange={(e) => handleChange(field.key, e.target.value)} 
-                                style={{ width: '100%', height: '80px', padding: '10px', fontSize: '13px', borderRadius: '6px', border: '1px solid #ddd', boxSizing: 'border-box', fontFamily: 'sans-serif', resize: 'vertical' }} 
-                            />
-                        </div>
+                <form className="glass-panel editor-form" onSubmit={event => { event.preventDefault(); onSave(); }}>
+                    <label>ERD image<input type="file" accept="image/*" onChange={event => setErdFile(event.target.files[0] ?? null)} /></label>
+                    <label>Architecture image<input type="file" accept="image/*" onChange={event => setArchFile(event.target.files[0] ?? null)} /></label>
+                    <label>Technologies (comma-separated)<input value={editAboutData.skill || ''} onChange={event => updateField('skill', event.target.value)} /></label>
+                    {fields.map(([key, label]) => (
+                        <label key={key}>{label}<textarea rows={3} value={editAboutData[key] || ''} onChange={event => updateField(key, event.target.value)} /></label>
                     ))}
-
-                    <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', marginTop: '20px' }}>
-                        <button onClick={() => setIsEditingAboutWeb(false)} disabled={uploading} style={{ padding: '8px 14px', background: '#e0e0e0', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: '600' }}>Cancel</button>
-                        <button onClick={onSave} disabled={uploading} style={{ padding: '8px 14px', background: '#00875a', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: '600' }}>
-                            {uploading ? 'Uploading...' : 'Save All'}
-                        </button>
+                    <div className="actions">
+                        <button className="button button--primary" type="submit" disabled={uploading}>{uploading ? 'Saving…' : 'Save changes'}</button>
+                        <button className="button button--quiet" type="button" disabled={uploading} onClick={() => {
+                            setErdFile(null);
+                            setArchFile(null);
+                            setIsEditingAboutWeb(false);
+                        }}>Cancel</button>
                     </div>
-                </div>
+                </form>
             ) : (
-                /* View Mode: Preview */
-                <div style={{ background: '#fff', border: '1px solid #eaeaea', borderRadius: '12px', padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                    {/* Skill Badges Preview */}
-                    {skillList.length > 0 && (
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                            {skillList.map((tech, idx) => (
-                                <span key={idx} style={{ 
-                                    fontSize: '11px', 
-                                    background: '#f1f3f5', 
-                                    color: '#495057', 
-                                    padding: '3px 8px', 
-                                    borderRadius: '4px',
-                                    fontWeight: '600'
-                                }}>
-                                    {tech}
-                                </span>
-                            ))}
-                        </div>
-                    )}
-
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
-                        <div>
-                            <h3 style={{ fontSize: '15px', fontWeight: '700', margin: '0 0 6px 0', color: '#111' }}>Why I Built This Website</h3>
-                            <p style={{ fontSize: '13px', color: '#555', lineHeight: '1.6', margin: 0, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                                {parsedContent.whyBuilt || "No description provided yet."}
-                            </p>
-                        </div>
-                        <div>
-                            <h3 style={{ fontSize: '15px', fontWeight: '700', margin: '0 0 6px 0', color: '#111' }}>Why React?</h3>
-                            <p style={{ fontSize: '13px', color: '#555', lineHeight: '1.6', margin: 0, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                                {parsedContent.whyReact || "No description provided yet."}
-                            </p>
-                        </div>
+                <div className="glass-panel website-panel">
+                    <div>
+                        <h3>Architecture &amp; ERD</h3>
+                        <p className="website-panel__summary">{editAboutData.whyBuilt || 'Explore the system architecture and database design behind this portfolio.'}</p>
+                        <Link className="button button--quiet" to="/architecture">View architecture <span aria-hidden="true">↗</span></Link>
                     </div>
-
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #f0f0f0', paddingTop: '16px' }}>
-                        <span style={{ fontSize: '12px', color: '#888' }}>Includes Architecture Diagrams, ERD Schema, and Full System Breakdown.</span>
-                        <button
-                            onClick={() => navigate('/architecture')}
-                            style={{
-                                padding: '10px 20px',
-                                background: '#000',
-                                color: '#fff',
-                                border: 'none',
-                                borderRadius: '8px',
-                                cursor: 'pointer',
-                                fontSize: '13px',
-                                fontWeight: '600',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '6px'
-                            }}
-                        >
-                            View Full Architecture Details →
-                        </button>
+                    <div className="website-diagrams">
+                        {[['Architecture', aboutWeb.architecture], ['ERD', aboutWeb.about_this_web_img]].filter(([, url]) => url).map(([label, url]) => (
+                            <figure key={label}>
+                                <img src={url} alt={`Portfolio ${label} diagram`} loading="lazy" />
+                                <figcaption>{label}</figcaption>
+                            </figure>
+                        ))}
                     </div>
                 </div>
             )}

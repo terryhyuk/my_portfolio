@@ -1,43 +1,27 @@
-import React from 'react';
 import AdminHeader from './AdminHeader';
 
-export default function HeaderSection({ visitCount, onTitleClick }) {
+export default function HeaderSection({ onTitleClick }) {
     return (
-        <div>
-            {/* Admin status banner */}
-            <AdminHeader />
-
-            {/* Visit counter badge */}
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '12px' }}>
-                <div style={{ 
-                    padding: '6px 12px', 
-                    background: '#f4f6f5', 
-                    fontSize: '12px', 
-                    fontWeight: '600', 
-                    borderRadius: '8px',
-                    color: '#00875a'
-                }}>
-                    👀 Visitors: {visitCount}
-                </div>
-            </div>
-
-            {/* Main Title Header */}
-            <header style={{ paddingBottom: '24px', borderBottom: '1px solid #eaeaea', marginBottom: '32px' }}>
-                <h1 
-                    onClick={onTitleClick} 
-                    style={{ margin: 0, cursor: 'pointer', userSelect: 'none', fontSize: '28px', fontWeight: '800', letterSpacing: '-0.5px' }}
-                >
-                    TERRY YOON
-                </h1>
-                <p style={{ margin: '8px 0 12px 0', fontSize: '13px', color: '#666', fontWeight: '500', letterSpacing: '0.5px' }}>
-                    DEVELOPER & DESIGNER OF DIGITAL UTILITIES.
-                </p>
-                
-                {/* Free tier wake-up notice */}
-                <div style={{ fontSize: '11px', color: '#888', background: '#f8f9fa', padding: '6px 10px', borderRadius: '6px', display: 'inline-block', border: '1px solid #eaeaea' }}>
-                    💡 Note: The initial load may take a little longer due to free-tier hosting.
-                </div>
+        <>
+            <header className="site-nav">
+                <a className="site-brand" href="#top" onClick={onTitleClick}><span aria-hidden="true">✦</span> Terry Yoon</a>
+                <nav aria-label="Main navigation">
+                    <a href="#projects">Work</a>
+                    <a href="#about">About</a>
+                    <a href="#website">Architecture</a>
+                </nav>
+                <a className="button button--quiet nav-contact" href="#contact">Contact <span aria-hidden="true">↗</span></a>
             </header>
-        </div>
+            <AdminHeader />
+            <section className="hero" aria-labelledby="hero-title">
+                <p className="eyebrow"><span aria-hidden="true">✧</span> Frontend Developer</p>
+                <h1 id="hero-title" onClick={onTitleClick}>Terry <span>Yoon</span></h1>
+                <p className="hero__summary">I build for the web and mobile with React, TypeScript, and Flutter.</p>
+                <div className="actions">
+                    <a className="button button--primary" href="#featured">Explore my work <span aria-hidden="true">↓</span></a>
+                    <a className="button button--quiet" href="https://github.com/terryhyuk">GitHub <span aria-hidden="true">↗</span></a>
+                </div>
+            </section>
+        </>
     );
 }

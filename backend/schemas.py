@@ -1,6 +1,6 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, TypeAdapter, model_validator
 from datetime import datetime
-from typing import Optional
+from typing import Literal, Optional
 
 class LoginRequest(BaseModel):
     user_id: int
@@ -37,11 +37,32 @@ class GuestbookResponse(BaseModel):
     class Config:
         from_attributes = True
 
+class ProjectLink(BaseModel):
+    type: Literal["live", "github", "ios", "android"]
+    url: str
+
+
+http_url = TypeAdapter(HttpUrl)
+
+
+class ProjectLinkInput(ProjectLink):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    @model_validator(mode="after")
+    def validate_url(self):
+        # Validate without normalizing, so URL spelling and encoding are retained.
+        http_url.validate_python(self.url)
+        if self.type in ("ios", "android") and len(self.url) > 255:
+            raise ValueError("Store links must fit in the legacy 255-character fields")
+        return self
+
+
 class PortfolioCreate(BaseModel):
     title: str
     story: Optional[str] = None
-    ios_link: Optional[str] = None
-    android_link: Optional[str] = None
+    ios_link: Optional[str] = Field(default=None, max_length=255)
+    android_link: Optional[str] = Field(default=None, max_length=255)
+    project_links: list[ProjectLinkInput] = Field(default_factory=list)
     skill: Optional[str] = None
     image_url: Optional[str] = None
 
@@ -51,6 +72,7 @@ class PortfolioResponse(BaseModel):
     story: Optional[str] = None
     ios_link: Optional[str] = None
     android_link: Optional[str] = None
+    project_links: list[ProjectLink] = Field(default_factory=list)
     skill: Optional[str] = None
     created_at: Optional[datetime] = None
     image_url: Optional[str] = None
