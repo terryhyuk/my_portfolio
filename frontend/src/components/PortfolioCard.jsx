@@ -1,61 +1,39 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import ProjectLinks from './ProjectLinks';
 
-export default function PortfolioCard({ number, title, imageUrl, skill }) {
-    const navigate = useNavigate();
-
-    // Split the skill string by comma into an array and filter out empty values
-    const skillList = skill ? skill.split(',').map(s => s.trim()).filter(Boolean) : [];
-
+export function ProjectMedia({ project, detail = false }) {
+    const [failedUrl, setFailedUrl] = useState(null);
+    const imageUrl = project.image_url;
     return (
-        <div 
-            onClick={() => navigate(`/portfolio/${number}`)}
-            style={{ 
-                display: 'flex',
-                flexDirection: 'column',
-                width: '100%',
-                cursor: 'pointer'
-            }}
-        >
-            {/* Icon and Title */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: skillList.length > 0 ? '10px' : '0' }}>
-                <div style={{ 
-                    width: '40px', 
-                    height: '40px', 
-                    background: '#eee', 
-                    borderRadius: '8px', 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    justifyContent: 'center',
-                    overflow: 'hidden',
-                    flexShrink: 0
-                }}>
-                    {imageUrl ? (
-                        <img src={imageUrl} alt={title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    ) : (
-                        <span style={{ fontSize: '20px' }}>📱</span>
-                    )}
-                </div>
-                <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '600', color: '#111' }}>{title}</h3>
-            </div>
-
-            {/* Skill Tags */}
-            {skillList.length > 0 && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', marginTop: '4px' }}>
-                    {skillList.map((tech, idx) => (
-                        <span key={idx} style={{ 
-                            fontSize: '11px', 
-                            background: '#f1f3f5', 
-                            color: '#495057', 
-                            padding: '2px 6px', 
-                            borderRadius: '4px',
-                            fontWeight: '500'
-                        }}>
-                            {tech}
-                        </span>
-                    ))}
-                </div>
+        <div className={`project-media${detail ? ' project-media--detail' : ''}`}>
+            {imageUrl && failedUrl !== imageUrl ? (
+                <img
+                    src={imageUrl}
+                    alt={detail ? project.title : ''}
+                    loading={detail ? 'eager' : 'lazy'}
+                    decoding="async"
+                    onError={() => setFailedUrl(imageUrl)}
+                />
+            ) : (
+                <span className="project-media__fallback" aria-hidden="true">{project.title.trim().charAt(0).toUpperCase()}</span>
             )}
         </div>
+    );
+}
+
+export default function PortfolioCard({ project }) {
+    const skills = (project.skill || '').split(',').map(skill => skill.trim()).filter(Boolean);
+    return (
+        <article className="project-card">
+            <ProjectMedia project={project} />
+            <div className="project-card__body">
+                <h3><Link className="project-card__title" to={`/portfolio/${project.number}`}>{project.title}</Link></h3>
+                {project.story && <p>{project.story}</p>}
+                {skills.length > 0 && <ul className="tags" aria-label="Technologies">{skills.slice(0, 4).map((skill, index) => <li key={index}>{skill}</li>)}</ul>}
+                <span className="project-card__link">Project details <span aria-hidden="true">↗</span></span>
+                <ProjectLinks project={project} compact />
+            </div>
+        </article>
     );
 }

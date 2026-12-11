@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect, useCallback } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { storage } from '../firebase';
 
@@ -8,7 +8,7 @@ import HeaderSection from '../components/HeaderSection';
 import ProjectsSection from '../components/ProjectsSection';
 import SystemStructureSection from '../components/SystemStructureSection';
 import AboutMeSection from '../components/AboutMeSection';
-import GuestbookSection from '../components/GuestbookSection';
+import Aurora from '../components/Aurora';
 import PortfolioModal from '../components/PortfolioModal';
 
 export default function Home() {
@@ -18,7 +18,7 @@ export default function Home() {
     const [portfolios, setPortfolios] = useState([]);
     const [loading, setLoading] = useState(true);
     const [clickCount, setClickCount] = useState(0);
-    const [visitCount, setVisitCount] = useState(0);
+    const [projectError, setProjectError] = useState(false);
     
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingPortfolio, setEditingPortfolio] = useState(null);
@@ -46,58 +46,92 @@ export default function Home() {
 
     const isAdmin = !!localStorage.getItem('access_token');
 
-    // Fetch initial data from server API
-    const fetchData = () => {
-        fetch('https://my-portfolio-ganv.onrender.com/portfolio/')
-            .then((res) => res.json())
-            .then((data) => { setPortfolios(data); setLoading(false); })
-            .catch((err) => { console.error('Portfolio fetch error:', err); setLoading(false); });
-
-        fetch('https://my-portfolio-ganv.onrender.com/visit/', {
-            method: 'POST',
-        })
-        .then(() => {
-            return fetch('https://my-portfolio-ganv.onrender.com/visit/');
-        })
-        .then((res) => res.json())
-        .then((data) => { 
-            setVisitCount(Array.isArray(data) ? data.length : (data.total || 0)); 
-        })
-        .catch((err) => { console.error('Visit count error:', err); });
-
-        fetch('https://my-portfolio-ganv.onrender.com/user/about-web')
-            .then((res) => res.json())
-            .then((data) => {
-                setAboutWeb(data);
-                setAboutMeText(data.about_me || '');
-                
-                // Safely parse JSON or fallback to legacy plain text into whyBuilt
-                try {
-                    const parsed = data.about_this_web ? JSON.parse(data.about_this_web) : {};
-                    setEditAboutData({
-                        whyBuilt: parsed.whyBuilt || data.about_this_web || '',
-                        whyReact: parsed.whyReact || '',
-                        whyBackend: parsed.whyBackend || '',
-                        databaseStorage: parsed.databaseStorage || '',
-                        adminAccess: parsed.adminAccess || '',
-                        skill: data.skill || ''
-                    });
-                } catch (e) {
-                    setEditAboutData({
-                        whyBuilt: data.about_this_web || '',
-                        whyReact: '',
-                        whyBackend: '',
-                        databaseStorage: '',
-                        adminAccess: '',
-                        skill: data.skill || ''
-                    });
+    const fetchProjects = useCallback(signal => {
+        return fetch('https://my-portfolio-ganv.onrender.com/portfolio/', { signal })
+            .then(response => {
+                if (!response.ok) throw new Error('Could not load projects');
+                return response.json();
+            })
+            .then(data => {
+                if (!Array.isArray(data)) throw new Error('Unexpected project response');
+                if (!signal?.aborted) {
+                    setPortfolios(data);
+                    setProjectError(false);
                 }
             })
-            .catch((err) => { console.error('About web fetch error:', err); });
-    };
+            .catch(error => {
+                if (!signal?.aborted) {
+                    console.error(error);
+                    setProjectError(true);
+                }
+            })
+            .finally(() => {
+                if (!signal?.aborted) setLoading(false);
+            });
+    }, []);
+
+    const resetWebsiteDraft = useCallback(data => {
+        let fields;
+        try {
+            fields = JSON.parse(data.about_this_web || '{}');
+        } catch {
+            fields = { whyBuilt: data.about_this_web };
+        }
+        setEditAboutData({
+            whyBuilt: fields?.whyBuilt || '',
+            whyReact: fields?.whyReact || '',
+            whyBackend: fields?.whyBackend || '',
+            databaseStorage: fields?.databaseStorage || '',
+            adminAccess: fields?.adminAccess || '',
+            skill: data.skill || ''
+        });
+    }, []);
+
+    const fetchAboutWeb = useCallback(signal => {
+        return fetch('https://my-portfolio-ganv.onrender.com/user/about-web', { signal })
+            .then(response => {
+                if (!response.ok) throw new Error('Could not load website information');
+                return response.json();
+            })
+            .then(data => {
+                if (signal?.aborted) return;
+                setAboutWeb(data);
+                setAboutMeText(data.about_me || '');
+                resetWebsiteDraft(data);
+            })
+            .catch(error => {
+                if (!signal?.aborted) console.error(error);
+            });
+    }, [resetWebsiteDraft]);
 
     useEffect(() => {
-        fetchData();
+        const controller = new AbortController();
+        fetchProjects(controller.signal);
+        fetchAboutWeb(controller.signal);
+        // Counting remains active while the public counter is hidden.
+        fetch('https://my-portfolio-ganv.onrender.com/visit/', {
+            method: 'POST',
+            signal: controller.signal
+        }).catch(error => {
+            if (!controller.signal.aborted) console.error('Visit tracking error:', error);
+        });
+        return () => controller.abort();
+    }, [fetchAboutWeb, fetchProjects]);
+
+    useEffect(() => {
+        const anchor = window.location.hash.slice(1);
+        if (anchor) document.getElementById(anchor)?.scrollIntoView();
+        else window.scrollTo({ top: 0, behavior: 'instant' });
+        const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+        if (preference.matches || !('IntersectionObserver' in window)) return;
+        const observer = new IntersectionObserver(entries => {
+            entries.filter(entry => entry.isIntersecting).forEach(({ target }) => {
+                target.classList.add('section-entered');
+                observer.unobserve(target);
+            });
+        }, { threshold: 0.08 });
+        document.querySelectorAll('.portfolio-section').forEach(section => observer.observe(section));
+        return () => observer.disconnect();
     }, []);
 
     // Handle hidden admin login trigger on title click (5 times)
@@ -127,7 +161,7 @@ export default function Home() {
             });
             if (!response.ok) throw new Error('Failed to delete portfolio');
             alert('Portfolio successfully deleted.');
-            fetchData();
+            fetchProjects();
         } catch (error) {
             console.error('Delete error:', error);
             alert('An error occurred while deleting.');
@@ -179,7 +213,7 @@ export default function Home() {
             setIsEditingAboutWeb(false);
             setErdFile(null);
             setArchFile(null);
-            fetchData();
+            fetchAboutWeb();
         } catch (error) {
             console.error('Update error:', error);
             alert('Failed to update system structure.');
@@ -208,57 +242,68 @@ export default function Home() {
     };
 
     return (
-        <div style={{ maxWidth: '1000px', margin: '0 auto', padding: '24px', fontFamily: 'sans-serif', background: '#fafbfc', minHeight: '100vh' }}>
-            {/* Header Section */}
-            <HeaderSection visitCount={visitCount} onTitleClick={handleTitleClick} />
-
-            {/* Projects Section */}
-            <ProjectsSection 
-                portfolios={portfolios}
-                loading={loading}
-                isAdmin={isAdmin}
-                onNewPortfolio={() => { setEditingPortfolio(null); setIsModalOpen(true); }}
-                onEditPortfolio={(item) => { setEditingPortfolio(item); setIsModalOpen(true); }}
-                onDeletePortfolio={handleDeletePortfolio}
-            />
-
-            {/* System Structure Section */}
-            <SystemStructureSection 
-                aboutWeb={aboutWeb}
-                isEditingAboutWeb={isEditingAboutWeb}
-                setIsEditingAboutWeb={setIsEditingAboutWeb}
-                isAdmin={isAdmin}
-                erdFile={erdFile}
-                setErdFile={setErdFile}
-                archFile={archFile}
-                setArchFile={setArchFile}
-                editAboutData={editAboutData}
-                setEditAboutData={setEditAboutData}
-                uploading={uploading}
-                onSave={handleSaveAboutWeb}
-            />
-
-            {/* About Me Section */}
-            <AboutMeSection 
-                aboutMeText={aboutMeText}
-                editAboutMeText={editAboutMeText}
-                setEditAboutMeText={setEditAboutMeText}
-                isEditingAboutMe={isEditingAboutMe}
-                setIsEditingAboutMe={setIsEditingAboutMe}
-                isAdmin={isAdmin}
-                onSave={handleSaveAboutMe}
-            />
-
-            {/* Guestbook Section */}
-            <GuestbookSection onNavigateGuestbook={() => navigate('/guestbook')} />
-
-            {/* Portfolio Modal Form */}
-            <PortfolioModal 
-                isOpen={isModalOpen} 
-                onClose={() => setIsModalOpen(false)} 
-                onSuccess={fetchData} 
-                editData={editingPortfolio} 
-            />
+        <div className="aurora-site" id="top">
+            <Aurora />
+            <div className="site-shell">
+                <a className="skip-link" href="#main">Skip to content</a>
+                <HeaderSection onTitleClick={handleTitleClick} />
+                <main id="main" tabIndex={-1}>
+                    <ProjectsSection
+                        portfolios={portfolios}
+                        loading={loading}
+                        error={projectError}
+                        isAdmin={isAdmin}
+                        onRetry={() => {
+                            setLoading(true);
+                            setProjectError(false);
+                            fetchProjects();
+                        }}
+                        onNewPortfolio={() => { setEditingPortfolio(null); setIsModalOpen(true); }}
+                        onEditPortfolio={item => { setEditingPortfolio(item); setIsModalOpen(true); }}
+                        onDeletePortfolio={handleDeletePortfolio}
+                    />
+                    <AboutMeSection
+                        aboutMeText={aboutMeText}
+                        editAboutMeText={editAboutMeText}
+                        setEditAboutMeText={setEditAboutMeText}
+                        isEditingAboutMe={isEditingAboutMe}
+                        setIsEditingAboutMe={setIsEditingAboutMe}
+                        isAdmin={isAdmin}
+                        onSave={handleSaveAboutMe}
+                    />
+                    <SystemStructureSection
+                        aboutWeb={aboutWeb}
+                        isEditingAboutWeb={isEditingAboutWeb}
+                        setIsEditingAboutWeb={editing => {
+                            resetWebsiteDraft(aboutWeb);
+                            setIsEditingAboutWeb(editing);
+                        }}
+                        isAdmin={isAdmin}
+                        setErdFile={setErdFile}
+                        setArchFile={setArchFile}
+                        editAboutData={editAboutData}
+                        setEditAboutData={setEditAboutData}
+                        uploading={uploading}
+                        onSave={handleSaveAboutWeb}
+                    />
+                    <section className="portfolio-section contact-panel" id="contact" aria-labelledby="contact-title">
+                        <h2 id="contact-title">Let’s connect<span>.</span></h2>
+                        <p>Find me on GitHub to discuss frontend opportunities or collaborations.</p>
+                        <a className="button button--primary" href="https://github.com/terryhyuk">GitHub profile <span aria-hidden="true">↗</span></a>
+                    </section>
+                </main>
+                <footer className="site-footer">
+                    <span>© {new Date().getFullYear()} Terry Yoon</span>
+                    <Link to="/guestbook">Guestbook</Link>
+                </footer>
+                {isModalOpen && (
+                    <PortfolioModal
+                        onClose={() => setIsModalOpen(false)}
+                        onSuccess={() => fetchProjects()}
+                        editData={editingPortfolio}
+                    />
+                )}
+            </div>
         </div>
     );
 }

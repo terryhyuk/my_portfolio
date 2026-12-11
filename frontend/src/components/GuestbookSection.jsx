@@ -1,4 +1,3 @@
-import React from 'react';
 
 // Guestbook section component for navigating to the guestbook page
 export default function GuestbookSection({ onNavigateGuestbook }) {

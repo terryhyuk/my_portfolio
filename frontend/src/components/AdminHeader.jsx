@@ -1,4 +1,3 @@
-import React from 'react';
 import { useNavigate } from 'react-router-dom';
 
 export default function AdminHeader() {
@@ -17,13 +16,9 @@ export default function AdminHeader() {
     }
 
     return (
-        <div style={{ position: 'fixed', top: '20px', right: '20px', zIndex: 1000, display: 'flex', gap: '10px' }}>
-            <button 
-                onClick={handleLogout} 
-                style={{ padding: '8px 16px', background: '#ff4d4f', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}
-            >
-                로그아웃
-            </button>
+        <div className="admin-toolbar">
+            <span>Admin mode</span>
+            <button type="button" className="button button--quiet" onClick={handleLogout}>Log out</button>
         </div>
     );
 }

@@ -1,5 +1,6 @@
-from sqlalchemy import Column, Integer, String, Text, ForeignKey, TIMESTAMP
-from sqlalchemy.sql import func
+from sqlalchemy import CheckConstraint, Column, Integer, String, Text, ForeignKey, TIMESTAMP
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.sql import func, text
 from sqlalchemy.orm import relationship
 from database import Base
 
@@ -20,6 +21,9 @@ class User(Base):
 
 class Portfolio(Base):
     __tablename__ = "portfolio"
+    __table_args__ = (
+        CheckConstraint("jsonb_typeof(project_links) = 'array'", name="portfolio_project_links_array"),
+    )
     
     number = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("user.id", ondelete="CASCADE"))
@@ -28,6 +32,7 @@ class Portfolio(Base):
     image_url = Column(String(255))
     ios_link = Column(String(255))
     android_link = Column(String(255))
+    project_links = Column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
     skill = Column(Text)
     created_at = Column(TIMESTAMP, server_default=func.now())
     
